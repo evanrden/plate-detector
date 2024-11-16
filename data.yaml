@@ -1,0 +1,5 @@
+train: C:/Users/LEGION/Downloads/scrapper/train  # Path to training data
+val: C:/Users/LEGION/Downloads/scrapper/test    # Path to validation data
+
+nc: 2  # Number of classes
+names: ['plat', 'mobil']  # Class names

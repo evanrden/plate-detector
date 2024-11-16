@@ -1,0 +1,6 @@
+/data/
+/weights/
+__pycache__/
+.ipynb_checkpoints/
+/runs/
+/yolov5/
