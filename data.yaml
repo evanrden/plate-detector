@@ -1,5 +1,9 @@
-train: C:/Users/LEGION/Downloads/scrapper/train  # Path to training data
-val: C:/Users/LEGION/Downloads/scrapper/test    # Path to validation data
+# YOLOv5 dataset config. YOLOv5 reads a relative `path` from its own folder,
+# so `..` assumes it is cloned into ./yolov5 as the README says.
+# Run prepare_dataset.py first to fill data/train and data/test.
+path: ..
+train: data/train
+val: data/test
 
-nc: 2  # Number of classes
-names: ['plat', 'mobil']  # Class names
+nc: 2
+names: ['plat', 'mobil']   # plate, car

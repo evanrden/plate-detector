@@ -1,16 +1,37 @@
+"""
+Live license plate and car detection from a webcam, with the trained YOLOv5 model.
+
+Usage:
+    python detect_webcam.py                       # CPU, default webcam
+    python detect_webcam.py --device 0            # first NVIDIA GPU
+    python detect_webcam.py --source video.mp4    # a video file instead
+Press q to quit.
+"""
+
+import argparse
 import sys
-import cv2
-import torch
-import numpy as np
 from pathlib import Path
 
-# Add YOLOv5 directory to Python path
-sys.path.append(r'C:\Users\LEGION\Downloads\scrapper\yolov5')
+import cv2
+import numpy as np
+import torch
 
-from models.common import DetectMultiBackend
-from utils.general import non_max_suppression
-from utils.plots import scale_coords
-from utils.torch_utils import select_device
+ROOT = Path(__file__).resolve().parent
+
+parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+parser.add_argument("--weights", default=str(ROOT / "weights" / "best.pt"))
+parser.add_argument("--yolov5", default=str(ROOT / "yolov5"), help="folder of the YOLOv5 code (see README)")
+parser.add_argument("--device", default="cpu", help="'cpu', or a GPU number such as 0")
+parser.add_argument("--source", default="0", help="webcam number or a video file")
+parser.add_argument("--conf", type=float, default=0.4, help="minimum confidence to draw a box")
+args = parser.parse_args()
+
+# The YOLOv5 code isn't a pip package: import it from its folder
+sys.path.append(args.yolov5)
+
+from models.common import DetectMultiBackend  # noqa: E402
+from utils.general import non_max_suppression  # noqa: E402
+from utils.torch_utils import select_device  # noqa: E402
 
 # Define the letterbox function
 def letterbox(img, new_shape=(640, 640), color=(114, 114, 114), auto=True, scaleFill=False, scaleup=True):
@@ -47,7 +68,8 @@ def letterbox(img, new_shape=(640, 640), color=(114, 114, 114), auto=True, scale
     img = cv2.copyMakeBorder(img, top, bottom, left, right, cv2.BORDER_CONSTANT, value=color)  # Add border
     return img, (r, r), (dw, dh)
 
-# Define scale_coords function
+# Map boxes from the resized model input back onto the original frame
+# (YOLOv5 renamed its own version to scale_boxes, so it lives here)
 def scale_coords(img1_shape, coords, img0_shape, ratio_pad=None):
     """
     Rescales coordinates from img1_shape to img0_shape.
@@ -67,20 +89,20 @@ def scale_coords(img1_shape, coords, img0_shape, ratio_pad=None):
     return coords
 
 # Set paths and configurations
-weights = r'runs/train/exp/weights/best.pt'  # Path to trained YOLO weights
-device = select_device('0')  # Use 'cpu' for CPU or '0' for the first GPU
-data = r'data.yaml'  # Path to dataset configuration file
+weights = args.weights
+device = select_device(args.device)
+data = str(ROOT / "data.yaml")  # class names
 
 # Load YOLO model
 model = DetectMultiBackend(weights, device=device, data=data)
 stride, names, pt = model.stride, model.names, model.pt
 
 # Initialize webcam
-cap = cv2.VideoCapture(0)  # Use 0 for the default webcam
+cap = cv2.VideoCapture(int(args.source) if args.source.isdigit() else args.source)
 
 # Check if the webcam is opened correctly
 if not cap.isOpened():
-    print("Error: Could not open webcam.")
+    print(f"Error: could not open {args.source}.")
     sys.exit()
 
 print("Starting real-time detection... Press 'q' to quit.")
@@ -99,7 +121,7 @@ while cap.isOpened():
 
     # Perform inference
     pred = model(img, augment=False, visualize=False)
-    pred = non_max_suppression(pred, conf_thres=0.4, iou_thres=0.5)
+    pred = non_max_suppression(pred, conf_thres=args.conf, iou_thres=0.5)
 
     # Process detections
     for det in pred:
