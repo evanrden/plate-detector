@@ -9,9 +9,15 @@ Both output folders are emptied first. The first version of this code (the
 notebook in git history) didn't, so re-running it with a different set of
 photos left old files behind and 144 photos ended up in train AND test.
 
-Usage:  python prepare_dataset.py
+Copies of the same photo under different names (re-cropped, watermarked,
+frames of one video) are kept together: find_duplicates.py puts them in a
+group in groups.csv, and a whole group goes to train or to test.
+
+Usage:  python find_duplicates.py    (once, or after adding photos)
+        python prepare_dataset.py
 """
 
+import csv
 import random
 import shutil
 import sys
@@ -22,6 +28,7 @@ ROOT = Path(__file__).resolve().parent
 RAW = ROOT / "data" / "raw"
 TRAIN = ROOT / "data" / "train"
 TEST = ROOT / "data" / "test"
+GROUPS = ROOT / "groups.csv"
 
 LABEL_MAP = {"plat": 0, "mobil": 1}   # plate, car
 TEST_SHARE = 0.2
@@ -77,9 +84,24 @@ def main():
     seen = set()
     data = [d for d in data if not (d[0] in seen or seen.add(d[0]))]
 
-    random.Random(SEED).shuffle(data)
+    # Split whole groups of copies, not single photos: shuffle the groups, then
+    # fill the test side until it holds TEST_SHARE of the photos.
+    with GROUPS.open(encoding="utf-8") as f:
+        group_of = {row["photo"]: row["group"] for row in csv.DictReader(f)}
+    missing = [name for name, _ in data if name not in group_of]
+    if missing:
+        sys.exit(f"{len(missing)} photos are not in {GROUPS.name}; run find_duplicates.py first")
+
+    groups = {}
+    for item in data:
+        groups.setdefault(group_of[item[0]], []).append(item)
+    order = sorted(groups)
+    random.Random(SEED).shuffle(order)
+
     n_test = round(len(data) * TEST_SHARE)
-    test, train = data[:n_test], data[n_test:]
+    test, train = [], []
+    for g in order:
+        (test if len(test) < n_test else train).extend(groups[g])
 
     for folder in (TRAIN, TEST):
         shutil.rmtree(folder, ignore_errors=True)
@@ -88,11 +110,13 @@ def main():
     save_to_folder(test, TEST)
 
     overlap = {p.stem for p in TRAIN.iterdir()} & {p.stem for p in TEST.iterdir()}
+    shared_groups = {group_of[n] for n, _ in train} & {group_of[n] for n, _ in test}
     boxes = [line.split()[0] for _, ann in data for line in ann]
-    print(f"{len(data)} labelled photos: {len(train)} train, {len(test)} test, {len(overlap)} in both")
+    print(f"{len(data)} labelled photos from {len(groups)} sources: {len(train)} train, {len(test)} test, "
+          f"{len(overlap)} files and {len(shared_groups)} sources in both")
     print(f"boxes: {boxes.count('0')} plates, {boxes.count('1')} cars")
-    if overlap:
-        sys.exit(f"Train and test share photos: {sorted(overlap)[:5]}")
+    if overlap or shared_groups:
+        sys.exit("Train and test share photos")
 
 
 if __name__ == "__main__":
