@@ -51,7 +51,9 @@ python prepare_dataset.py
 # 3. Train
 python yolov5/train.py --data data.yaml --weights yolov5s.pt --img 640 --batch 16 --epochs 50
 
-# 4. Live detection from the webcam (q to quit); the trained model goes in weights/best.pt
+# 4. Live detection from the webcam (q to quit). Your own model is in
+#    yolov5/runs/train/exp/weights/; the November model is on the Releases page.
+#    Either goes in weights/best.pt
 python detect_webcam.py                 # on the CPU
 python detect_webcam.py --device 0      # on an NVIDIA GPU
 ```
