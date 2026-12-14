@@ -9,6 +9,7 @@ distance of 0-5 bits out of 256 means the same picture.
 Usage:  python check_duplicates.py
 """
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -35,6 +36,12 @@ def load(folder: str):
 
 
 def main():
+    argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    ).parse_args()
+    for folder in ("train", "test"):
+        if not (ROOT / "data" / folder).is_dir():
+            sys.exit(f"data/{folder} not found; run prepare_dataset.py first")
     train, test = load("train"), load("test")
     train_bits = np.array([f for _, f in train])
 

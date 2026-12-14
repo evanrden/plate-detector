@@ -1,7 +1,7 @@
 # Indonesian License Plate Detector
 
 Finds cars and their license plates in photos and live webcam video. A YOLOv5 model trained on
-Indonesian street photos that I collected and labelled by hand. (Group project, November 2024;
+Indonesian street photos that I collected from the web and labelled by hand. (Group project, November 2024;
 my part was the data: collecting, labelling, converting and training. Retrained in December
 2026 after I found the test set was leaking, see below.)
 
@@ -12,7 +12,7 @@ For plates alone: precision 0.93, recall 0.88.
 
 ## The data
 
-- **709 photos** of Indonesian cars, collected from the web: different regions, angles and
+- **709 photos** of Indonesian cars that I collected from the web: different regions, angles and
   lighting, day and night.
 - **666 of them labelled** in LabelImg with **922 plate boxes and 1,223 car boxes**.
 - Those 666 photos come from **456 different sources**: many were downloaded more than once
@@ -68,15 +68,20 @@ The November number was low for another reason: that run stopped after 14 of its
 
 ## Run it
 
+Needs Python 3.10 or newer. The commands are for a bash-style shell; on Windows see the
+training step for `cmd` and PowerShell.
+
 ```bash
-# 1. YOLOv5 itself (the version this was trained with) and PyTorch
+# 1. YOLOv5 itself (the version this was trained with), its requirements (incl. PyTorch),
+#    then this repo's own (OpenCV, NumPy, pandas, matplotlib)
 git clone https://github.com/ultralytics/yolov5 yolov5
 git -C yolov5 checkout 1435a8ee
 pip install -r yolov5/requirements.txt
+pip install -r requirements.txt
 
 # 2. Put photos + LabelImg .xml files in data/raw/, then group the copies and split
-python find_duplicates.py      # writes groups.csv (about 8 minutes for 666 photos)
-python prepare_dataset.py      # data/train and data/test
+python find_duplicates.py      # writes groups.csv (about 8-20 minutes for 666 photos)
+python prepare_dataset.py      # data/train and data/test (empties both first)
 python check_duplicates.py     # quick second check: 0 lookalikes across the split
 
 # 3. Train (PyTorch 2.6+ needs the variable to load YOLOv5's starting weights)
@@ -87,6 +92,30 @@ python detect_webcam.py                          # webcam, CPU; q to quit
 python detect_webcam.py --device 0               # on an NVIDIA GPU
 python detect_webcam.py --source car.jpg --save out.jpg --no-show --blur-plates
 ```
+
+The same training command on Windows:
+
+```bat
+:: cmd
+set TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1
+python yolov5/train.py --data data.yaml --weights yolov5s.pt --img 640 --batch 16 --epochs 50
+```
+
+```powershell
+# PowerShell
+$env:TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1
+python yolov5/train.py --data data.yaml --weights yolov5s.pt --img 640 --batch 16 --epochs 50
+```
+
+Every script prints its usage with `--help`.
+
+### Trained weights
+
+[Releases](https://github.com/evanrden/plate-detector/releases) has the trained model as
+`best.pt`; put it in `weights/`. Use **v2-december-2026**, the model whose numbers are above.
+The v1 weights (November 2024) came from the leaky split described above and are superseded
+by v2. YOLOv5 weights are pickled Python objects, so only load files you trained yourself or
+got from this repository's Releases page.
 
 ## Files
 
@@ -102,3 +131,9 @@ results/november-2024/  the original run, for comparison
 ```
 
 YOLOv5 is made by Ultralytics (AGPL-3.0) and is not included here; step 1 downloads it.
+
+## Licence
+
+[AGPL-3.0](LICENSE). Parts of `detect_webcam.py` (the `letterbox` and `scale_coords`
+functions) are adapted from YOLOv5, and the weights were trained with it. YOLOv5 is by
+[Ultralytics](https://github.com/ultralytics/yolov5).

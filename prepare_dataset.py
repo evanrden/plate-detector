@@ -17,6 +17,7 @@ Usage:  python find_duplicates.py    (once, or after adding photos)
         python prepare_dataset.py
 """
 
+import argparse
 import csv
 import random
 import shutil
@@ -74,6 +75,17 @@ def save_to_folder(items, folder: Path):
 
 
 def main():
+    argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    ).parse_args()
+
+    # Check the input before anything is deleted
+    if not RAW.is_dir() or not any(RAW.glob("*.xml")):
+        sys.exit(f"No LabelImg .xml files in {RAW}. Put photos + .xml labels there first; "
+                 f"nothing was changed.")
+    if not GROUPS.is_file():
+        sys.exit(f"{GROUPS.name} not found; run find_duplicates.py first. Nothing was changed.")
+
     data = []
     for xml_file in sorted(RAW.glob("*.xml")):
         filename, annotations = parse_xml_to_yolo(xml_file)

@@ -1,0 +1,7 @@
+# What this repo's own scripts import, in addition to YOLOv5's requirements.
+# Install YOLOv5's first (it also brings PyTorch): pip install -r yolov5/requirements.txt
+# Needs Python 3.10+. Lower bounds are the versions the scripts were run with.
+opencv-python>=5.1.0.95
+numpy>=2.2.6
+pandas>=2.3.3          # make_chart.py
+matplotlib>=3.10.9     # make_chart.py

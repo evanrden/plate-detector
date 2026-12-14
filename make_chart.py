@@ -4,7 +4,7 @@ Usage:  python make_chart.py results            -> results/training.png
         python make_chart.py results/november-2024
 """
 
-import sys
+import argparse
 from pathlib import Path
 
 import matplotlib
@@ -14,7 +14,11 @@ import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent
-RUN = ROOT / (sys.argv[1] if len(sys.argv) > 1 else "results")
+parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+parser.add_argument("folder", nargs="?", default="results",
+                    help="folder with results.csv, relative to this script (default: results)")
+args = parser.parse_args()
+RUN = ROOT / args.folder
 df = pd.read_csv(RUN / "results.csv")
 df.columns = [c.strip() for c in df.columns]
 epoch = df["epoch"] + 1

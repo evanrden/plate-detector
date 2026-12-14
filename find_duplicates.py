@@ -18,9 +18,10 @@ from 50 up was the same one.)
 Writes groups.csv: one row per labelled photo, with the group it belongs to.
 prepare_dataset.py keeps each group on one side of the split.
 
-Usage:  python find_duplicates.py            (about 10-20 minutes, all CPU cores)
+Usage:  python find_duplicates.py            (about 8-20 minutes for 666 photos, all CPU cores)
 """
 
+import argparse
 import csv
 import os
 from collections import Counter
@@ -73,6 +74,9 @@ def matches(pair):
 
 
 def main():
+    argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    ).parse_args()
     photos = sorted(p for p in RAW.iterdir()
                     if p.suffix.lower() in IMAGE_TYPES and p.with_suffix(".xml").exists())
     features = [load_features(p) for p in photos]
